@@ -8,13 +8,18 @@ Live site: https://prax-lannister-study-with-me.vercel.app
 
 ```
 index.html                 home page, one card per lesson
-lessons/<slug>/index.html  the lesson (self-contained HTML)
+assets/                    the shared Kai Glass look: glass.css (tokens, glass, header), lesson.css (lesson shell), glass.js (theme button, edge refraction)
+lessons/<slug>/index.html  the lesson
 lessons/<slug>/voice/      one MP3 per step
 lessons/<slug>/films/      narrated MP4 per look, poster JPG, captions (.vtt.txt)
 lessons/<slug>/cover.jpg   card image
 ```
 
 No build step: Vercel serves the folder as it is.
+
+## The look
+
+Kai Glass: glass is only for controls that float over content (header, chapter switcher, player). Boards, code and text sit on solid cards. The glass tint comes from `--paper`, so labels stay readable in every look. Edge refraction runs in Chromium; other browsers get plain frosted glass, and Reduce Transparency or Increase Contrast turns glass solid. The older looks (Notebook, Tokyo Night and the rest) are under "Change the look" in the lesson.
 
 ## Where lessons come from
 

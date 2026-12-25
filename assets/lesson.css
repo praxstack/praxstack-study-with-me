@@ -1,0 +1,98 @@
+/* Lesson shell on top of the lesson's own styles. Controls are glass in every look; the board and cards stay solid. */
+html { scroll-padding-top: 92px }
+body { position: relative; isolation: isolate }
+:root:not([data-skin]) body { background-image: none; -webkit-font-smoothing: antialiased; font-size: 1.0625rem }
+.wrap { max-width: 1120px; padding-inline: max(24px, env(safe-area-inset-left, 0px)) max(24px, env(safe-area-inset-right, 0px)); padding-top: 44px; gap: 72px }
+:root:not([data-skin]) :is(h1, h2) { font-weight: 600; letter-spacing: -.035em }
+:root:not([data-skin]) h1 { font-size: clamp(2.7rem, 7vw, 4.6rem); line-height: 1 }
+:root:not([data-skin]) h2 { letter-spacing: -.025em }
+h1 em { font-style: inherit }
+:root:not([data-skin]) h1 em { font: italic 400 1.04em/1 "Instrument Serif", Georgia, serif; letter-spacing: -.01em }
+:root:not([data-skin]) .lede { font-size: 1.13rem }
+:root:not([data-skin]) :is(.note, .cap) { color: var(--ink-2); font-size: 1.05rem; line-height: 1.5 }
+:root:not([data-skin]) .cap { color: var(--ink); font-size: 1.2rem; min-height: 3em }
+
+/* floating chapter switcher */
+.bar { justify-content: space-between }
+.back { color: var(--ink); font: 500 15px/1 var(--ui); text-decoration: none; padding: 0 20px 0 14px; gap: 7px; flex: none }
+.back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.switch { padding: 4px; min-width: 0 }
+.track { position: relative; overflow-x: auto; scrollbar-width: none; border-radius: 999px }
+.track::-webkit-scrollbar { display: none }
+.drop { position: absolute; left: 0; top: 0; height: 40px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 15%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), inset 0 -1px 1px rgb(255 255 255 / .12); transition: transform .5s cubic-bezier(.3, 1.35, .5, 1), width .5s cubic-bezier(.3, 1.35, .5, 1) }
+.tabs { position: relative; flex-wrap: nowrap; gap: 0; width: max-content }
+.tab, .tab[aria-selected="true"] { font: 500 15px/1 var(--ui); min-height: 40px; padding: 0 17px; border: 0; background: none; color: var(--ink); border-radius: 999px; white-space: nowrap }
+.tab:focus-visible { outline-offset: -3px }
+
+/* board and cards: solid, corners nest */
+.stage { gap: 20px }
+.board, .grid5 > div, .tbl, .ask, .practice, .cmd, .filmsec video { border: 0; box-shadow: 0 0 0 1px var(--rule-soft) }
+.board { border-radius: 28px; padding: 14px; box-shadow: 0 0 0 1px var(--rule-soft), 0 36px 60px -40px rgb(0 0 0 / .6) }
+.board svg rect { rx: 8px }
+.ask, .practice { border-radius: 24px; padding: 22px 24px; gap: 14px; background: var(--card) }
+.ask .q { font-size: 1.2rem }
+:root:not([data-skin]) .ask .q::before { font-weight: 600 }
+.opt, .flag { min-height: 44px; border-radius: 14px; padding: 8px 16px; font-family: var(--ui); font-size: 1rem }
+.flag { font-family: var(--font-print) }
+:root:not([data-skin]) .fb { font-size: 1.05rem }
+.grid5 { gap: 12px }
+.grid5 > div { border-radius: 20px; padding: 16px }
+.grid5 b { background: none; padding: 0; font-weight: 500; color: var(--ink) }
+:root:not([data-skin]) .fix { font-size: .95rem; color: var(--ink-2) }
+.tbl { border-radius: 20px } th, td { padding: 11px 18px }
+:root:not([data-skin]) th { text-transform: none; letter-spacing: 0; font-size: .85rem }
+.cmd, .practice pre { border-radius: 14px; padding: 14px 18px; border-left: 0 }
+.filmsec video { border-radius: 24px }
+
+/* On a laptop the board, its caption and the player fit one screen. */
+@media (min-width: 900px) { html:not(.film) .board { width: 100%; max-width: max(760px, calc((100vh - 330px) * 1.667)); align-self: center } }
+
+/* floating player */
+.ctrl.glass { position: sticky; bottom: max(18px, env(safe-area-inset-bottom, 0px)); z-index: 10; align-self: center; flex-wrap: nowrap; gap: 6px; padding: 6px; border-radius: 999px; max-width: 100% }
+.ctrl .btn { font: 500 15px/1 var(--ui); min-height: 48px; border: 0; border-radius: 999px; padding: 0 20px; background: none; color: var(--ink); white-space: nowrap; transition: background .2s, transform .2s cubic-bezier(.2, .8, .2, 1) }
+.ctrl .btn:hover:not([disabled]) { background: color-mix(in srgb, var(--ink) 12%, transparent) }
+.ctrl .btn:active:not([disabled]) { transform: scale(.95) }
+.ctrl .icon { width: 48px; padding: 0; display: grid; place-items: center; flex: none }
+.ctrl .icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.ctrl #play svg { fill: currentColor }
+#play .hold, #play.on .go { display: none } #play.on .hold { display: block }
+.ctrl #next, .ctrl #next:hover:not([disabled]) { background: var(--acc); color: var(--on-acc); min-width: 112px }
+.dots { flex-wrap: nowrap; gap: 0; padding-inline: 8px 2px }
+.dot, .dot.q { width: 24px; height: 32px; border: 0; background: none; border-radius: 8px; display: grid; place-items: center; flex: none }
+.dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 45%, transparent); transition: width .3s, background .3s }
+.dot.q::before { background: none; box-shadow: inset 0 0 0 2px var(--red) }
+.dot.on, .dot.on.q { background: none } .dot.on::before { background: var(--ink); width: 16px; border-radius: 8px } .dot.on.q::before { background: var(--red) }
+.where { font: 400 13px/1 var(--mono); color: var(--ink); white-space: nowrap; padding-inline: 4px }
+
+/* look picker */
+.more { font-family: var(--ui); font-size: .95rem }
+.more summary { width: max-content; padding: 10px 0 }
+.more[open] { background: var(--card); border-radius: 24px; padding: 10px 22px 20px; box-shadow: 0 0 0 1px var(--rule-soft) }
+.skin { font: 500 .88rem/1 var(--ui); min-height: 40px; padding: 0 14px; border-width: 1px }
+.tfam .fn, .filmpick .lbl { font-family: var(--ui); font-size: .92rem }
+.filmnote { font-family: var(--ui); font-size: .92rem }
+:root[data-skin] #theme { display: none }
+/* The other looks have softer inks, so their glass is more opaque. */
+:root[data-skin] .glass { background: color-mix(in srgb, var(--paper) 96%, transparent) }
+:root[data-skin] .drop { background: color-mix(in srgb, var(--ink) 5%, transparent) }
+
+@media (max-width: 860px) { .back { padding: 0; width: 48px; justify-content: center } .back span { display: none } }
+@media (max-width: 640px) {
+  .wrap { padding-inline: 16px; gap: 56px; padding-top: 24px }
+  .bar { gap: 8px; padding-inline: 12px }
+  .board { border-radius: 20px; padding: 8px }
+}
+/* Two rows until the longest chapter's dots fit beside the buttons. */
+@media (max-width: 760px) {
+  .ctrl.glass { flex-wrap: wrap; justify-content: center; gap: 0 4px; border-radius: 30px; padding: 4px 8px 6px }
+  .dots { order: -1; flex: 0 0 100%; justify-content: center; padding: 0 } .dot, .dot.q { height: 26px }
+  .ctrl .btn { padding: 0 14px; min-height: 44px } .ctrl .icon { width: 44px; padding: 0 } .ctrl #next { min-width: 96px }
+}
+/* Narrowest phones: the dots already say where you are. */
+@media (max-width: 374px) { .where { display: none } }
+html.film .bar, html.film .backlight, html.film .ctrl, html.film .more { display: none !important }
+html.film .wrap { padding: 14px 0 0; gap: 0; max-width: none }
+html.film .stage { gap: 14px }
+html.film .board { padding: 0; border: 1.5px solid var(--rule); border-radius: 6px; box-shadow: 0 3px 10px var(--shadow) }
+html.film .board svg rect { rx: 4px }
+@media (prefers-reduced-motion: reduce) { .drop, .ctrl .btn, .dot::before { transition: none } }
