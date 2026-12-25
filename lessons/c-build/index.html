@@ -6,10 +6,11 @@
 <meta name="description" content="Two tiny C files followed through cpp, cc1, as, ld and ld.so, with a voiced step-through board, a GCC flag lab and narrated films.">
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Inside a C Build</title>
+<script>try { if (localStorage.getItem("site-theme") === "light") document.documentElement.dataset.theme = "light"; const k = localStorage.getItem("cbuild-skin"); if (k) document.documentElement.dataset.skin = k; } catch (e) { /* storage blocked: default look */ }</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Courier+Prime&family=Kalam:wght@400;700&family=Vollkorn:ital,wght@0,400;0,600;0,800;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Courier+Prime&family=Instrument+Serif:ital@1&family=Kalam:wght@400;700&family=Vollkorn:ital,wght@0,400;0,600;0,800;1,400&display=swap">
 <style>
 /* Layout: one notebook sheet. A stage board (the figure) drives the lesson; text is captions only. Lesson-notebook tokens from the Kai Mori teacher engine. */
 :root {
@@ -38,7 +39,7 @@
   --blue: oklch(82% 0.09 240); --blue-soft: oklch(35% 0.04 240); --green: oklch(84% 0.12 150); --green-soft: oklch(34% 0.04 150);
   --highlight: oklch(86% 0.14 100 / 0.38); --on-blue: oklch(22% 0.02 165); --shadow: oklch(0% 0 0 / 0.35); --hl-blend: screen; color-scheme: dark }
 
-/* Looks the viewer can switch between. "notebook" (no data-skin) follows the system: paper by day, chalkboard by night. */
+/* Looks the viewer can switch between. No data-skin is the Glass look, whose tokens live in /assets/glass.css. */
 :root[data-skin="paper"] {
   --paper: oklch(98.4% 0.008 95); --paper-2: oklch(96.5% 0.014 88); --card: oklch(99.3% 0.004 95);
   --grid: oklch(86% 0.045 235 / 0.4); --margin: oklch(70% 0.12 15);
@@ -262,24 +263,28 @@ section { display: flex; flex-direction: column; gap: 14px }
 @media (prefers-reduced-motion: reduce) { .cap { transition: none } }
 </style>
 
-<style>.crumb{font-family:var(--font-print);font-size:.85rem;margin-bottom:-6px}.crumb a{color:var(--ink-2)}</style>
+<link rel="stylesheet" href="/assets/glass.css">
+<link rel="stylesheet" href="/assets/lesson.css">
 </head>
 <body>
+<div class="backlight" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+<div class="bar">
+  <a class="glass pill back" data-lens href="/" aria-label="All lessons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>All lessons</span></a>
+  <div class="glass pill switch" data-lens><div class="track" id="track"><i class="drop" id="drop" aria-hidden="true"></i><div class="tabs" role="tablist" aria-label="Chapters" id="tabs"></div></div></div>
+  <button class="glass round" data-lens id="theme" type="button" aria-label="Switch light or dark">
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+  </button>
+</div>
 <div class="wrap">
-<nav class="crumb"><a href="/">&larr; All lessons</a></nav>
 
   <header style="display:flex;flex-direction:column;gap:10px">
-    <h1>Inside a C Build</h1>
+    <h1>Inside a C <em>Build</em></h1>
     <p class="lede">Two tiny files, <code>main.c</code> and <code>square.c</code>, followed through five machines until the screen says 25. Every byte, address and message on the board came from a real gcc 13.3 run on Linux x86-64.</p>
     <p class="note">Step through with Next, or press Play. With sound on, a voice reads each step. When a red box asks you to predict, pick an answer before you move on. Click a machine on the board to jump to it.</p>
   </header>
 
   <section class="stage" aria-label="Stage board">
-    <div class="toolbar">
-      <div class="tabs" role="tablist" aria-label="Chapters" id="tabs"></div>
-      <div class="skins" role="group" aria-label="Look" id="skins"><span class="lbl">look:</span></div>
-      <details class="more" id="more"><summary>30 more themes from the video kit</summary><div class="tgrid" id="tgrid"></div></details>
-    </div>
     <div class="board" id="panel" role="tabpanel"><svg id="fig" viewBox="0 0 1000 600" role="img" aria-labelledby="figlabel"><title id="figlabel">Stage board</title><g id="layer"></g></svg></div>
     <div class="capbar">
       <p class="cap" id="cap" aria-live="polite"></p>
@@ -289,15 +294,19 @@ section { display: flex; flex-direction: column; gap: 14px }
         <div class="fb" id="askfb" role="status" aria-live="polite" hidden></div>
       </div>
       <div class="labbar" id="labbar" role="group" aria-label="Compiler flags" hidden><span class="lbl">flags:</span><a class="getsrc" id="getsrc" href="demo/buggy.c" download>get buggy.c to try it yourself</a></div>
-      <div class="ctrl">
-        <button class="btn" id="prev" type="button">Back</button>
-        <button class="btn" id="play" type="button">Play</button>
-        <button class="btn primary" id="next" type="button">Next</button>
-        <button class="btn snd" id="snd" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg><span id="sndt">Sound on</span></button>
-        <div class="dots" id="dots"></div>
-        <span class="where" id="where"></span>
-      </div>
     </div>
+    <div class="ctrl glass" data-lens role="group" aria-label="Player">
+      <button class="btn icon" id="prev" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="btn icon" id="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5v14l11-7z"/><path class="hold" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      <button class="btn primary" id="next" type="button">Next</button>
+      <div class="dots" id="dots"></div>
+      <span class="where" id="where"></span>
+      <button class="btn icon snd" id="snd" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    </div>
+    <details class="more" id="more"><summary>Change the look</summary>
+      <div class="skins" role="group" aria-label="Look" id="skins"></div>
+      <div class="tgrid" id="tgrid"></div>
+    </details>
     <div class="filmband" id="filmband" aria-hidden="true"></div>
   </section>
 
@@ -839,9 +848,9 @@ function scene(c, s) { hot = []; return CH[c].scene(s); }
 
 /* ---------- film mode: the narrated-video renderer (teacher/skills/explorable/scripts/narrate.py) drives this ---------- */
 const FILM = /film-export/.test(location.search);
-const FILM_SKIN = null;   // a look to photograph the film in, e.g. "blueprint"; null follows the color scheme
+const FILM_SKIN = null;   // a look to photograph the film in, e.g. "blueprint"; null films the Notebook look
 const FILM_CHAPTERS = null; // e.g. [0] to film only chapter 1
-if (FILM) { document.documentElement.classList.add("film"); if (FILM_SKIN) document.documentElement.dataset.skin = FILM_SKIN; }
+if (FILM) { document.documentElement.classList.add("film"); document.documentElement.dataset.skin = FILM_SKIN || "paper"; }
 const filmSay = (S) => (S.ask ? `Quick check. ${S.ask.sayQ} ${S.ask.sayOpts} Pause here, and pick one. ${S.ask.sayWhy}` : S.say || S.cap);
 const SC = []; CH.forEach((C, c) => C.steps.forEach((S, s) => { if (!S.lab && (!FILM_CHAPTERS || FILM_CHAPTERS.includes(c))) SC.push({ c, s, say: filmSay(S) }); }));
 let fLast = -1, fEnd = 1, fMarks = [];
@@ -909,13 +918,20 @@ const $ = (id) => document.getElementById(id);
 const tabs = $("tabs"), cap = $("cap"), dots = $("dots"), ask = $("ask"), askq = $("askq"), askopts = $("askopts"), askfb = $("askfb"), labbar = $("labbar"), fig = $("fig");
 let ch = 0, st = 0, playing = false, timer = 0, capTimer = 0;
 const answered = {};
-CH.forEach((c, j) => { const b = document.createElement("button"); b.className = "tab"; b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "panel"); b.id = "tab" + j; b.textContent = c.name; b.addEventListener("click", () => { stop(); go(j, 0, true); }); tabs.appendChild(b); });
+CH.forEach((c, j) => { const b = document.createElement("button"); b.className = "tab"; b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "panel"); b.id = "tab" + j; b.textContent = c.name; b.addEventListener("click", () => { stop(); go(j, 0, true); showBoard(); }); tabs.appendChild(b); });
+// The chapter switcher floats, so a click far down the page brings the board back into view.
+function showBoard() { const r = $("panel").getBoundingClientRect(); if (r.bottom < 160 || r.top > innerHeight - 160) $("panel").scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); }
+function moveDrop() { const t = tabs.children[ch], d = $("drop"), k = $("track"); if (!t) return; d.style.width = t.offsetWidth + "px"; d.style.transform = `translateX(${t.offsetLeft}px)`; const l = t.offsetLeft - (k.clientWidth - t.offsetWidth) / 2; k.scrollTo({ left: l, behavior: reduce ? "auto" : "smooth" }); }
+addEventListener("resize", moveDrop);
+// The player floats too: after a step change, scroll just enough that it doesn't sit on the caption or the question.
+let settled = false;
+function clearDock() { const p = $("panel").getBoundingClientRect(); if (!settled || p.bottom < 160 || p.top > innerHeight - 160) return; const over = document.querySelector(".capbar").getBoundingClientRect().bottom + 14 - (innerHeight - document.querySelector(".ctrl").offsetHeight - 18); if (over > 0) scrollBy({ top: over, behavior: reduce ? "auto" : "smooth" }); }
 function go(c, s, animate) {
   ch = c; st = s; const C = CH[ch], S = C.steps[st], fe = document.activeElement;
   render(scene(ch, st), animate);
   [...tabs.children].forEach((b, j) => { b.setAttribute("aria-selected", String(j === ch)); b.tabIndex = j === ch ? 0 : -1; });
-  $("panel").setAttribute("aria-labelledby", "tab" + ch);
-  cap.style.opacity = 0; clearTimeout(capTimer); capTimer = setTimeout(() => { cap.textContent = S.cap; cap.style.opacity = 1; }, animate && !reduce ? 160 : 0);
+  $("panel").setAttribute("aria-labelledby", "tab" + ch); moveDrop();
+  cap.style.opacity = 0; clearTimeout(capTimer); capTimer = setTimeout(() => { cap.textContent = S.cap; cap.style.opacity = 1; clearDock(); }, animate && !reduce ? 160 : 0);
   const dotFocus = dots.contains(document.activeElement);
   dots.innerHTML = "";
   C.steps.forEach((x, j) => { const d = document.createElement("button"); d.type = "button"; d.className = "dot" + (j === st ? " on" : "") + (x.ask ? " q" : ""); d.setAttribute("aria-label", `step ${j + 1}${x.ask ? ", a question" : ""}${x.lab ? ", the flag lab" : ""}`); if (j === st) d.setAttribute("aria-current", "step"); d.addEventListener("click", () => { stop(); go(ch, j, true); }); dots.appendChild(d); });
@@ -983,8 +999,9 @@ function schedule() {
   timer = setTimeout(advance, readMs());
 }
 function afterClip(failed) { if (!playing) return; const S = CH[ch].steps[st]; if ((S.ask && !(answered[ch + ":" + st] || {}).done) || S.lab) return; clearTimeout(timer); timer = setTimeout(advance, failed ? readMs() : 900); }
-function stop() { playing = false; clearTimeout(timer); $("play").textContent = "Play"; }
-$("play").addEventListener("click", () => { if (playing) { stop(); hush(); } else { armed = true; playing = true; $("play").textContent = "Pause"; if (!speak(phase().clip, afterClip)) schedule(); } });
+function stop() { playing = false; clearTimeout(timer); setPlay(false); }
+function setPlay(on) { const b = $("play"); b.classList.toggle("on", on); b.setAttribute("aria-label", on ? "Pause" : "Play"); }
+$("play").addEventListener("click", () => { if (playing) { stop(); hush(); } else { armed = true; playing = true; setPlay(true); if (!speak(phase().clip, afterClip)) schedule(); } });
 $("next").addEventListener("click", () => { stop(); advance(); });
 $("prev").addEventListener("click", () => { stop(); if (st > 0) go(ch, st - 1, false); else if (ch > 0) go(ch - 1, CH[ch - 1].steps.length - 1, false); });
 document.addEventListener("keydown", (e) => { armed = true; if (e.altKey || e.ctrlKey || e.metaKey) return; if (e.target.closest && e.target.closest("video, input, select, textarea")) return;
@@ -993,15 +1010,15 @@ document.addEventListener("keydown", (e) => { armed = true; if (e.altKey || e.ct
 document.addEventListener("pointerdown", () => { armed = true; }, true);
 
 /* sound toggle */
-function setSound(on) { soundOn = on; const b = $("snd"); b.setAttribute("aria-pressed", String(on)); $("sndt").textContent = on ? "Sound on" : "Sound off"; try { localStorage.setItem("cbuild-sound", on ? "on" : "off"); } catch (e) { /* ignore */ } }
+function setSound(on) { soundOn = on; const b = $("snd"); b.setAttribute("aria-pressed", String(on)); try { localStorage.setItem("cbuild-sound", on ? "on" : "off"); } catch (e) { /* ignore */ } }
 setSound(soundOn);
 $("snd").addEventListener("click", () => { setSound(!soundOn); if (soundOn) { armed = true; clearTimeout(timer); if (!speak(phase().clip, afterClip) && playing) schedule(); } else { hush(); if (playing) schedule(); } });
 
 /* looks */
-const SKINS = [["", "Notebook"], ["chalk", "Chalkboard"], ["blueprint", "Blueprint"], ["tokyo", "Tokyo Night"], ["terminal", "Terminal"]];
+const SKINS = [["", "Glass"], ["paper", "Notebook"], ["chalk", "Chalkboard"], ["blueprint", "Blueprint"], ["tokyo", "Tokyo Night"], ["terminal", "Terminal"]];
 const THEMES = [{"k": "t-pastel-cream", "name": "Pastel Cream", "fam": "Pastel", "sw": ["#FFF7F0", "#5B6CC9", "#D2557A", "#3E9E7E"]}, {"k": "t-pastel-lavender", "name": "Pastel Lavender mist", "fam": "Pastel", "sw": ["#E9E4F5", "#5560B8", "#C2457A", "#2F8A6B"]}, {"k": "t-pastel-night", "name": "Pastel night", "fam": "Pastel", "sw": ["#2B2738", "#A9B8FF", "#F6A6C1", "#9FE2C4"]}, {"k": "t-tokyonight-day", "name": "Tokyo Night Day", "fam": "Tokyo Night", "sw": ["#E1E2E7", "#2E7DE9", "#F52A65", "#587539"]}, {"k": "t-tokyonight-storm", "name": "Tokyo Night Storm", "fam": "Tokyo Night", "sw": ["#24283B", "#7AA2F7", "#F7768E", "#9ECE6A"]}, {"k": "t-tokyonight-night", "name": "Tokyo Night Night", "fam": "Tokyo Night", "sw": ["#1A1B26", "#7AA2F7", "#F7768E", "#9ECE6A"]}, {"k": "t-catppuccin-latte", "name": "Catppuccin Latte", "fam": "Catppuccin", "sw": ["#EFF1F5", "#1E66F5", "#D20F39", "#40A02B"]}, {"k": "t-catppuccin-macchiato", "name": "Catppuccin Macchiato", "fam": "Catppuccin", "sw": ["#24273A", "#8AADF4", "#ED8796", "#A6DA95"]}, {"k": "t-catppuccin-mocha", "name": "Catppuccin Mocha", "fam": "Catppuccin", "sw": ["#1E1E2E", "#89B4FA", "#F38BA8", "#A6E3A1"]}, {"k": "t-rosepine-dawn", "name": "Ros\u00e9 Pine Dawn", "fam": "Ros\u00e9 Pine", "sw": ["#FAF4ED", "#286983", "#B4637A", "#6D8F89"]}, {"k": "t-rosepine-moon", "name": "Ros\u00e9 Pine Moon", "fam": "Ros\u00e9 Pine", "sw": ["#232136", "#9CCFD8", "#EB6F92", "#95B1AC"]}, {"k": "t-rosepine-main", "name": "Ros\u00e9 Pine Main", "fam": "Ros\u00e9 Pine", "sw": ["#191724", "#9CCFD8", "#EB6F92", "#95B1AC"]}, {"k": "t-nord-snow", "name": "Nord Snow Storm", "fam": "Nord", "sw": ["#ECEFF4", "#5E81AC", "#BF616A", "#A3BE8C"]}, {"k": "t-nord-frost", "name": "Nord Frost", "fam": "Nord", "sw": ["#3B4252", "#88C0D0", "#BF616A", "#A3BE8C"]}, {"k": "t-nord-polar", "name": "Nord Polar Night", "fam": "Nord", "sw": ["#2E3440", "#88C0D0", "#BF616A", "#A3BE8C"]}, {"k": "t-gruvbox-light", "name": "Gruvbox Light", "fam": "Gruvbox", "sw": ["#FBF1C7", "#076678", "#9D0006", "#79740E"]}, {"k": "t-gruvbox-soft", "name": "Gruvbox Soft dark", "fam": "Gruvbox", "sw": ["#32302F", "#83A598", "#FB4934", "#B8BB26"]}, {"k": "t-gruvbox-hard", "name": "Gruvbox Hard dark", "fam": "Gruvbox", "sw": ["#1D2021", "#83A598", "#FB4934", "#B8BB26"]}, {"k": "t-everforest-light", "name": "Everforest Light", "fam": "Everforest", "sw": ["#FDF6E3", "#3A94C5", "#F85552", "#8DA101"]}, {"k": "t-everforest-medium", "name": "Everforest Medium", "fam": "Everforest", "sw": ["#2D353B", "#7FBBB3", "#E67E80", "#A7C080"]}, {"k": "t-everforest-hard", "name": "Everforest Hard", "fam": "Everforest", "sw": ["#272E33", "#7FBBB3", "#E67E80", "#A7C080"]}, {"k": "t-kanagawa-lotus", "name": "Kanagawa Lotus", "fam": "Kanagawa", "sw": ["#F2ECBC", "#4D699B", "#C84053", "#6F894E"]}, {"k": "t-kanagawa-wave", "name": "Kanagawa Wave", "fam": "Kanagawa", "sw": ["#1F1F28", "#7E9CD8", "#E46876", "#98BB6C"]}, {"k": "t-kanagawa-dragon", "name": "Kanagawa Dragon", "fam": "Kanagawa", "sw": ["#181616", "#8BA4B0", "#C4746E", "#87A987"]}, {"k": "t-github-light", "name": "GitHub Light", "fam": "GitHub", "sw": ["#FFFFFF", "#0969DA", "#CF222E", "#1A7F37"]}, {"k": "t-github-dimmed", "name": "GitHub Dimmed", "fam": "GitHub", "sw": ["#22272E", "#539BF5", "#E5534B", "#57AB5A"]}, {"k": "t-github-dark", "name": "GitHub Dark", "fam": "GitHub", "sw": ["#0D1117", "#2F81F7", "#F85149", "#3FB950"]}, {"k": "t-ayu-light", "name": "Ayu Light", "fam": "Ayu", "sw": ["#F8F9FA", "#399EE6", "#E65050", "#86B300"]}, {"k": "t-ayu-mirage", "name": "Ayu Mirage", "fam": "Ayu", "sw": ["#1F2430", "#73D0FF", "#FF6666", "#D5FF80"]}, {"k": "t-ayu-dark", "name": "Ayu Dark", "fam": "Ayu", "sw": ["#0B0E14", "#59C2FF", "#D95757", "#AAD94C"]}];
 const ALLK = new Set([...SKINS.map(([k]) => k), ...THEMES.map((t) => t.k)]);
-function setSkin(k) { if (k) document.documentElement.dataset.skin = k; else delete document.documentElement.dataset.skin; document.querySelectorAll("#skins .skin, #tgrid .skin").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); if (k.startsWith("t-")) $("more").open = true; try { localStorage.setItem("cbuild-skin", k); } catch (e) { /* ignore */ } if (typeof filmForSkin === "function" && !FILM) filmForSkin(k); }
+function setSkin(k) { if (k) document.documentElement.dataset.skin = k; else delete document.documentElement.dataset.skin; document.querySelectorAll("#skins .skin, #tgrid .skin").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); try { localStorage.setItem("cbuild-skin", k); } catch (e) { /* ignore */ } if (typeof filmForSkin === "function" && !FILM) filmForSkin(k); }
 SKINS.forEach(([k, name]) => { const b = document.createElement("button"); b.type = "button"; b.className = "skin"; b.dataset.k = k; b.textContent = name; b.addEventListener("click", () => setSkin(k)); $("skins").appendChild(b); });
 { const fams = new Map(); THEMES.forEach((t) => { if (!fams.has(t.fam)) fams.set(t.fam, []); fams.get(t.fam).push(t); });
   for (const [fam, ts] of fams) { const row = document.createElement("div"); row.className = "tfam"; row.innerHTML = `<span class="fn"></span>`; row.firstChild.textContent = fam;
@@ -1015,7 +1032,7 @@ SKINS.forEach(([k, name]) => { const b = document.createElement("button"); b.typ
   $("film").addEventListener("play", () => { if (!v.paused) v.pause(); }); })();
 
 // Films: one narrated MP4 per look, served next to the page.
-const FILMS = [["", "Notebook", "notebook"], ["blueprint", "Blueprint", "blueprint"], ["tokyo", "Tokyo Night", "tokyo"], ["t-catppuccin-mocha", "Catppuccin Mocha", "catppuccin-mocha"], ["t-gruvbox-hard", "Gruvbox Hard dark", "gruvbox-hard"], ["t-rosepine-dawn", "Rosé Pine Dawn", "rosepine-dawn"], ["t-nord-polar", "Nord Polar Night", "nord-polar"], ["t-kanagawa-wave", "Kanagawa Wave", "kanagawa-wave"]];
+const FILMS = [["paper", "Notebook", "notebook"], ["blueprint", "Blueprint", "blueprint"], ["tokyo", "Tokyo Night", "tokyo"], ["t-catppuccin-mocha", "Catppuccin Mocha", "catppuccin-mocha"], ["t-gruvbox-hard", "Gruvbox Hard dark", "gruvbox-hard"], ["t-rosepine-dawn", "Rosé Pine Dawn", "rosepine-dawn"], ["t-nord-polar", "Nord Polar Night", "nord-polar"], ["t-kanagawa-wave", "Kanagawa Wave", "kanagawa-wave"]];
 const FILMS_READY = new Set(["notebook", "blueprint", "tokyo"]);
 let filmK = null, capURL = null, capReq = 0;
 function setFilm(k, why) {
@@ -1030,7 +1047,7 @@ function setFilm(k, why) {
 }
 $("film").addEventListener("play", () => { stop(); hush(); });
 FILMS.forEach(([k, name, file]) => { if (!FILMS_READY.has(file)) return; const b = document.createElement("button"); b.type = "button"; b.className = "skin"; b.dataset.k = k; b.textContent = name; b.addEventListener("click", () => setFilm(k)); $("filmpick").appendChild(b); });
-function filmForSkin(k) { if ($("film").paused === false) return; const has = FILMS.some((x) => x[0] === k && FILMS_READY.has(x[2])); setFilm(has ? k : "", has ? null : "No film in this look yet, so this is the Notebook film."); }
+function filmForSkin(k) { if ($("film").paused === false) return; const has = FILMS.some((x) => x[0] === k && FILMS_READY.has(x[2])); setFilm(has ? k : "paper", has ? null : "No film in this look yet, so this is the Notebook film."); }
 if (!FILM) { let k = ""; try { k = localStorage.getItem("cbuild-skin") || ""; } catch (e) { /* ignore */ } if (!ALLK.has(k)) k = ""; setSkin(k); }
 
 /* clicks on the board: machines in the strip, and the lab's flag chips */
@@ -1042,11 +1059,13 @@ fig.addEventListener("pointermove", (e) => { fig.classList.toggle("hot", !!hit(b
 window.__cbuild = { CH, go, render, LAB, setSkin };
 if (!FILM) {
   go(0, 0, false);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render(scene(ch, st), false));
+  setTimeout(() => { settled = true; }, 50);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { render(scene(ch, st), false); moveDrop(); });
 }
 })();
 </script>
 
 
+<script src="/assets/glass.js"></script>
 </body>
 </html>

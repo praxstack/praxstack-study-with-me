@@ -1,0 +1,65 @@
+/* Kai Glass: shared look for the home page and the lesson shell.
+   Rule: glass is for controls that float over content. Content sits on solid cards. */
+
+/* Tokens. Applies whenever no other look (data-skin) is picked. Dark is the default. */
+:root:not([data-skin]) {
+  --paper: #07080d; --paper-2: #181b25; --card: #12141c; --grid: transparent; --margin: transparent;
+  --ink: #f4f5f8; --ink-2: #b9bdc9; --rule: #3a3f4e; --rule-soft: #262a36; --graphite: #a3a8b8;
+  --red: #ff7d61; --red-soft: #3a1c18; --blue: #7cc4ff; --blue-soft: #16304a; --green: #5fd39a; --green-soft: #143425;
+  --highlight: rgb(124 196 255 / .24); --hl-blend: normal; --on-blue: #07080d; --shadow: rgb(0 0 0 / .4);
+  --font-book: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-hand: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-print: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --glow: .5; color-scheme: dark;
+}
+:root:not([data-skin])[data-theme="light"] {
+  --paper: #e9ebf1; --paper-2: #f3f4f8; --card: #ffffff;
+  --ink: #0d0f16; --ink-2: #454a59; --rule: #c3c8d4; --rule-soft: #dfe2ea; --graphite: #565c6c;
+  --red: #b8321a; --red-soft: #fbe6e0; --blue: #1a5cb0; --blue-soft: #e0ebf9; --green: #11693f; --green-soft: #dcf2e6;
+  --highlight: rgb(26 92 176 / .16); --hl-blend: multiply; --on-blue: #ffffff; --shadow: rgb(20 26 44 / .16);
+  --glow: .3; color-scheme: light;
+}
+/* The one accent, and the text that sits on it. */
+:root { --acc: #ff6a4a; --on-acc: #1c0a05; --edge: rgb(255 255 255 / .5); --ui: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace }
+[hidden] { display: none !important }
+
+/* The glass. The tint comes from the page's own colour, so labels keep their contrast over anything that scrolls behind. */
+.glass {
+  position: relative; isolation: isolate; color: var(--ink); border: 0;
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 1px rgb(255 255 255 / .08), 0 14px 36px -14px rgb(0 0 0 / .55);
+}
+.glass::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(140deg, var(--edge), rgb(255 255 255 / .1) 34%, rgb(255 255 255 / .06) 66%, rgb(255 255 255 / .34));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+:root[data-theme="light"] .glass { --edge: #fff; box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgb(20 26 44 / .16), 0 14px 30px -16px rgb(20 26 44 / .4) }
+
+/* Light behind the page: the lesson films' own stills, blurred ahead of time so nothing is filtered live. */
+.backlight { position: absolute; inset: 0 0 auto; height: 1100px; max-height: 100%; overflow: hidden; pointer-events: none; z-index: -1; opacity: var(--glow) }
+.backlight i { position: absolute; display: block; background-size: cover; -webkit-mask: radial-gradient(closest-side, #000, transparent); mask: radial-gradient(closest-side, #000, transparent) }
+.backlight .a { left: -18%; top: -20%; width: 80%; aspect-ratio: 16 / 10; background-image: url(/assets/light-tokyo.webp) }
+.backlight .b { right: -22%; top: 24%; width: 85%; aspect-ratio: 16 / 10; background-image: url(/assets/light-blueprint.webp) }
+.backlight .c { left: 22%; top: -4%; width: 46%; aspect-ratio: 1; background: var(--acc); opacity: .5 }
+:root[data-skin] .backlight { display: none }
+
+/* Header bar */
+.bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 14px max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px)); font-family: var(--ui) }
+.pill { border-radius: 999px; min-height: 48px; display: inline-flex; align-items: center }
+.pill a, .link { color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 500; line-height: 1 }
+.round { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; flex: none; padding: 0; cursor: pointer }
+.round svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.moon { display: none }
+:root[data-theme="light"] .moon { display: block } :root[data-theme="light"] .sun { display: none }
+:where(a, button, summary):focus-visible { outline: 2px solid var(--blue); outline-offset: 3px }
+::selection { background: var(--acc); color: var(--on-acc) }
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: var(--card); -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
+}
+@media (prefers-contrast: more) {
+  .glass { background: var(--card); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 0 0 1.5px var(--ink) }
+}
