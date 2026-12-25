@@ -81,6 +81,9 @@ h1 em { font-style: inherit }
   .wrap { padding-inline: 16px; gap: 56px; padding-top: 24px }
   .bar { gap: 8px; padding-inline: 12px }
   .board { border-radius: 20px; padding: 8px }
+}
+/* Two rows until the longest chapter's dots fit beside the buttons. */
+@media (max-width: 760px) {
   .ctrl.glass { flex-wrap: wrap; justify-content: center; gap: 0 4px; border-radius: 30px; padding: 4px 8px 6px }
   .dots { order: -1; flex: 0 0 100%; justify-content: center; padding: 0 } .dot, .dot.q { height: 26px }
   .ctrl .btn { padding: 0 14px; min-height: 44px } .ctrl .icon { width: 44px; padding: 0 } .ctrl #next { min-width: 96px }
