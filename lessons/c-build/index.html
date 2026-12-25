@@ -920,12 +920,19 @@ let ch = 0, st = 0, playing = false, timer = 0, capTimer = 0;
 const answered = {};
 CH.forEach((c, j) => { const b = document.createElement("button"); b.className = "tab"; b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "panel"); b.id = "tab" + j; b.textContent = c.name; b.addEventListener("click", () => { stop(); go(j, 0, true); showBoard(); }); tabs.appendChild(b); });
 // The chapter switcher floats, so a click far down the page brings the board back into view.
-function showBoard() { const r = $("panel").getBoundingClientRect(); if (r.bottom < 160 || r.top > innerHeight - 160) $("panel").scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); }
+function showBoard() { const r = $("panel").getBoundingClientRect(); if (r.bottom < 160 || r.top > innerHeight - 160) { addEventListener("scrollend", clearDock, { once: true }); $("panel").scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); } }
 function moveDrop() { const t = tabs.children[ch], d = $("drop"), k = $("track"); if (!t) return; d.style.width = t.offsetWidth + "px"; d.style.transform = `translateX(${t.offsetLeft}px)`; const l = t.offsetLeft - (k.clientWidth - t.offsetWidth) / 2; k.scrollTo({ left: l, behavior: reduce ? "auto" : "smooth" }); }
 addEventListener("resize", moveDrop);
 // The player floats too: after a step change, scroll just enough that it doesn't sit on the caption or the question.
 let settled = false;
-function clearDock() { const p = $("panel").getBoundingClientRect(); if (!settled || p.bottom < 160 || p.top > innerHeight - 160) return; const over = document.querySelector(".capbar").getBoundingClientRect().bottom + 14 - (innerHeight - document.querySelector(".ctrl").offsetHeight - 18); if (over > 0) scrollBy({ top: over, behavior: reduce ? "auto" : "smooth" }); }
+function clearDock() {
+  const p = $("panel").getBoundingClientRect(); const c = document.querySelector(".capbar").getBoundingClientRect();
+  if (!settled || c.bottom < 160 || p.top > innerHeight - 160) return; // reading something else further up or down
+  const over = c.bottom + 14 - (innerHeight - document.querySelector(".ctrl").offsetHeight - 18);
+  // over > 0: something is under the player. over < 0: there's room, so bring back any of the board that went under the header.
+  const by = over > 0 ? over : Math.max(over, Math.min(0, p.top - 84));
+  if (Math.abs(by) > 1) scrollBy({ top: by, behavior: reduce ? "auto" : "smooth" });
+}
 function go(c, s, animate) {
   ch = c; st = s; const C = CH[ch], S = C.steps[st], fe = document.activeElement;
   render(scene(ch, st), animate);
@@ -958,7 +965,7 @@ function showAsk(S) {
       let part;
       if (j === S.ask.ans) { b.classList.add("right"); state.done = true; askfb.hidden = false; askfb.className = "fb why"; askfb.textContent = S.ask.why; part = "why"; }
       else { b.classList.add("wrong"); state.wrong = j; askfb.hidden = false; if (state.tries >= 2) { state.done = true; askopts.children[S.ask.ans].classList.add("right"); askfb.className = "fb why"; askfb.textContent = S.ask.why; part = "why"; } else { askfb.className = "fb hint"; askfb.textContent = "Not quite. " + S.ask.hint; part = "hint"; } }
-      answered[id] = state;
+      answered[id] = state; clearDock();
       const next = (failed) => { if (state.done && playing) { clearTimeout(timer); timer = setTimeout(advance, failed ? 2600 + askfb.textContent.length * 48 : 1200); } };
       if (!speak(clipName(ch, st, part), next)) { if (state.done && playing) { clearTimeout(timer); timer = setTimeout(advance, 2600 + askfb.textContent.length * 48); } }
     });
@@ -1047,7 +1054,7 @@ function setFilm(k, why) {
 }
 $("film").addEventListener("play", () => { stop(); hush(); });
 FILMS.forEach(([k, name, file]) => { if (!FILMS_READY.has(file)) return; const b = document.createElement("button"); b.type = "button"; b.className = "skin"; b.dataset.k = k; b.textContent = name; b.addEventListener("click", () => setFilm(k)); $("filmpick").appendChild(b); });
-function filmForSkin(k) { if ($("film").paused === false) return; const has = FILMS.some((x) => x[0] === k && FILMS_READY.has(x[2])); setFilm(has ? k : "paper", has ? null : "No film in this look yet, so this is the Notebook film."); }
+function filmForSkin(k) { if ($("film").paused === false) return; const has = FILMS.some((x) => x[0] === k && FILMS_READY.has(x[2])); setFilm(has ? k : "paper", has || !k ? null : "No film in this look yet, so this is the Notebook film."); }
 if (!FILM) { let k = ""; try { k = localStorage.getItem("cbuild-skin") || ""; } catch (e) { /* ignore */ } if (!ALLK.has(k)) k = ""; setSkin(k); }
 
 /* clicks on the board: machines in the strip, and the lab's flag chips */

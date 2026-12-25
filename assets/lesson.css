@@ -27,7 +27,7 @@ h1 em { font-style: inherit }
 /* board and cards: solid, corners nest */
 .stage { gap: 20px }
 .board, .grid5 > div, .tbl, .ask, .practice, .cmd, .filmsec video { border: 0; box-shadow: 0 0 0 1px var(--rule-soft) }
-.board { border-radius: 28px; padding: 14px; box-shadow: 0 0 0 1px var(--rule-soft), 0 36px 60px -40px rgb(0 0 0 / .6); scroll-margin-top: 92px }
+.board { border-radius: 28px; padding: 14px; box-shadow: 0 0 0 1px var(--rule-soft), 0 36px 60px -40px rgb(0 0 0 / .6) }
 .board svg rect { rx: 8px }
 .ask, .practice { border-radius: 24px; padding: 22px 24px; gap: 14px; background: var(--card) }
 .ask .q { font-size: 1.2rem }
@@ -71,16 +71,22 @@ h1 em { font-style: inherit }
 .skin { font: 500 .88rem/1 var(--ui); min-height: 40px; padding: 0 14px; border-width: 1px }
 .tfam .fn, .filmpick .lbl { font-family: var(--ui); font-size: .92rem }
 .filmnote { font-family: var(--ui); font-size: .92rem }
-:root[data-skin] #theme { visibility: hidden }
+:root[data-skin] #theme { display: none }
+/* The other looks have softer inks, so their glass is more opaque. */
+:root[data-skin] .glass { background: color-mix(in srgb, var(--paper) 96%, transparent) }
+:root[data-skin] .drop { background: color-mix(in srgb, var(--ink) 5%, transparent) }
 
 @media (max-width: 860px) { .back { padding: 0; width: 48px; justify-content: center } .back span { display: none } }
 @media (max-width: 640px) {
   .wrap { padding-inline: 16px; gap: 56px; padding-top: 24px }
   .bar { gap: 8px; padding-inline: 12px }
   .board { border-radius: 20px; padding: 8px }
-  .dots { display: none }
-  .ctrl .btn { padding: 0 14px }
+  .ctrl.glass { flex-wrap: wrap; justify-content: center; gap: 0 4px; border-radius: 30px; padding: 4px 8px 6px }
+  .dots { order: -1; flex: 0 0 100%; justify-content: center; padding: 0 } .dot, .dot.q { height: 26px }
+  .ctrl .btn { padding: 0 14px; min-height: 44px } .ctrl .icon { width: 44px; padding: 0 } .ctrl #next { min-width: 96px }
 }
+/* Narrowest phones: the dots already say where you are. */
+@media (max-width: 374px) { .where { display: none } }
 html.film .bar, html.film .backlight, html.film .ctrl, html.film .more { display: none !important }
 html.film .wrap { padding: 14px 0 0; gap: 0; max-width: none }
 html.film .stage { gap: 14px }
