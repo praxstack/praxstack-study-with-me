@@ -58,8 +58,8 @@
 ::selection { background: var(--acc); color: var(--on-acc) }
 
 @media (prefers-reduced-transparency: reduce) {
-  .glass { background: var(--card); -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
+  .glass { background: var(--card) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
 }
 @media (prefers-contrast: more) {
-  .glass { background: var(--card); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 0 0 1.5px var(--ink) }
+  .glass { background: var(--card) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 0 0 1.5px var(--ink) !important }
 }
