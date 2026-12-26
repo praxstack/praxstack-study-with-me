@@ -20,6 +20,7 @@
 <meta property="og:image" content="https://prax-lannister-study-with-me.vercel.app/lessons/c-build/cover.jpg">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="The C build board: main.c, square.h and stdio.h side by side">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -294,7 +295,7 @@ section { display: flex; flex-direction: column; gap: 14px }
   <header style="display:flex;flex-direction:column;gap:10px">
     <h1>Inside a C <em>Build</em></h1>
     <p class="lede">Two tiny files, <code>main.c</code> and <code>square.c</code>, followed through five machines until the screen says 25. Every byte, address and message on the board came from a real gcc 13.3 run on Linux x86-64.</p>
-    <p class="note">Step through with Next, or press Play. With sound on, a voice reads each step. When a red box asks you to predict, pick an answer before you move on. Click a machine on the board to jump to it. Keys: arrows step, Space plays or pauses.</p>
+    <p class="note">Step through with Next, or press Play. With sound on, a voice reads each step. When a red box asks you to predict, pick an answer before you move on. Click a machine on the board to jump to it.<span class="keys"> Keys: arrows step, Space plays or pauses.</span></p>
     <p class="resume" id="resume" role="status" hidden>Picked up where you left off: <span id="resumewhere"></span>. <button type="button" class="linkbtn" id="startover">Start from the top</button></p>
   </header>
 
@@ -327,7 +328,7 @@ section { display: flex; flex-direction: column; gap: 14px }
   </section>
 
   <section class="filmsec" aria-labelledby="film-h">
-    <h2 id="film-h">Watch it as a film</h2>
+    <h2 id="film-h" tabindex="-1">Watch it as a film</h2>
     <p>The same board, narrated end to end, about eight and a half minutes. The film matches the look you picked above when one exists; otherwise pick one here. Captions are on the CC button.</p>
     <div class="filmpick" role="group" aria-label="Film look" id="filmpick"><span class="lbl">film:</span></div>
     <video id="film" controls preload="metadata" playsinline></video>
@@ -963,9 +964,9 @@ function go(c, s, animate) {
   $("prev").disabled = ch === 0 && st === 0;
   const last = ch === CH.length - 1 && st === C.steps.length - 1;
   $("next").textContent = last ? "To the film" : st === C.steps.length - 1 ? "Next stop" : "Next";
-  $("next").classList.toggle("tofilm", last);
   if (fe && fe.disabled) $("next").focus();
   saveProgress();
+  if (booted) $("resume").hidden = true;
   showAsk(S); showLab(S);
   speak(phase().clip, afterClip);
 }
@@ -1026,13 +1027,19 @@ function afterClip(failed) { if (!playing) return; const S = CH[ch].steps[st]; i
 function stop() { playing = false; clearTimeout(timer); setPlay(false); }
 function setPlay(on) { const b = $("play"); b.classList.toggle("on", on); b.setAttribute("aria-label", on ? "Pause" : "Play"); }
 $("play").addEventListener("click", () => { if (playing) { stop(); hush(); } else { armed = true; playing = true; setPlay(true); if (!speak(phase().clip, afterClip)) schedule(); } });
-$("next").addEventListener("click", () => { stop(); if (ch === CH.length - 1 && st === CH[ch].steps.length - 1) { hush(); $("film-h").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); return; } advance(); });
+const atEnd = () => ch === CH.length - 1 && st === CH[ch].steps.length - 1;
+function toFilm() { stop(); hush(); const h = $("film-h"); h.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); h.focus({ preventScroll: true }); }
+$("next").addEventListener("click", () => { if (atEnd()) { toFilm(); return; } stop(); advance(); });
 $("prev").addEventListener("click", () => { stop(); if (st > 0) go(ch, st - 1, false); else if (ch > 0) go(ch - 1, CH[ch - 1].steps.length - 1, false); });
 document.addEventListener("keydown", (e) => { armed = true; if (e.altKey || e.ctrlKey || e.metaKey) return; if (e.target.closest && e.target.closest("video, input, select, textarea")) return;
   if (e.target.closest && e.target.closest("#tabs")) { const ts = [...tabs.children], i = ts.indexOf(e.target), n = ts.length; const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key]; if (to !== undefined && i >= 0) { e.preventDefault(); ts.forEach((b, j) => { b.tabIndex = j === to ? 0 : -1; }); ts[to].focus(); } return; }
   if (e.target.closest && e.target.closest("button, a, summary") && (e.key === " " || e.key === "Enter")) return;
-  if (e.key === "ArrowRight") { stop(); advance(); } else if (e.key === "ArrowLeft") $("prev").click();
-  else if (e.key === " " || e.key === "k" || e.key === "K") { e.preventDefault(); $("play").click(); } });
+  if (e.key === "ArrowRight") { if (atEnd()) toFilm(); else { stop(); advance(); } } else if (e.key === "ArrowLeft") $("prev").click();
+  else if (e.key === " " && !e.shiftKey) {
+    // Only when the board is what you're looking at, so Space still scrolls the page and never stops a film further down.
+    const r = $("panel").getBoundingClientRect();
+    if (r.bottom < 120 || r.top > innerHeight - 120) return;
+    e.preventDefault(); if (!e.repeat) $("play").click(); } });
 document.addEventListener("pointerdown", () => { armed = true; }, true);
 
 /* sound toggle */
@@ -1044,7 +1051,7 @@ $("snd").addEventListener("click", () => { setSound(!soundOn); if (soundOn) { ar
 const SKINS = [["", "Glass"], ["paper", "Notebook"], ["chalk", "Chalkboard"], ["blueprint", "Blueprint"], ["tokyo", "Tokyo Night"], ["terminal", "Terminal"]];
 const THEMES = [{"k": "t-pastel-cream", "name": "Pastel Cream", "fam": "Pastel", "sw": ["#FFF7F0", "#5B6CC9", "#D2557A", "#3E9E7E"]}, {"k": "t-pastel-lavender", "name": "Pastel Lavender mist", "fam": "Pastel", "sw": ["#E9E4F5", "#5560B8", "#C2457A", "#2F8A6B"]}, {"k": "t-pastel-night", "name": "Pastel night", "fam": "Pastel", "sw": ["#2B2738", "#A9B8FF", "#F6A6C1", "#9FE2C4"]}, {"k": "t-tokyonight-day", "name": "Tokyo Night Day", "fam": "Tokyo Night", "sw": ["#E1E2E7", "#2E7DE9", "#F52A65", "#587539"]}, {"k": "t-tokyonight-storm", "name": "Tokyo Night Storm", "fam": "Tokyo Night", "sw": ["#24283B", "#7AA2F7", "#F7768E", "#9ECE6A"]}, {"k": "t-tokyonight-night", "name": "Tokyo Night Night", "fam": "Tokyo Night", "sw": ["#1A1B26", "#7AA2F7", "#F7768E", "#9ECE6A"]}, {"k": "t-catppuccin-latte", "name": "Catppuccin Latte", "fam": "Catppuccin", "sw": ["#EFF1F5", "#1E66F5", "#D20F39", "#40A02B"]}, {"k": "t-catppuccin-macchiato", "name": "Catppuccin Macchiato", "fam": "Catppuccin", "sw": ["#24273A", "#8AADF4", "#ED8796", "#A6DA95"]}, {"k": "t-catppuccin-mocha", "name": "Catppuccin Mocha", "fam": "Catppuccin", "sw": ["#1E1E2E", "#89B4FA", "#F38BA8", "#A6E3A1"]}, {"k": "t-rosepine-dawn", "name": "Ros\u00e9 Pine Dawn", "fam": "Ros\u00e9 Pine", "sw": ["#FAF4ED", "#286983", "#B4637A", "#6D8F89"]}, {"k": "t-rosepine-moon", "name": "Ros\u00e9 Pine Moon", "fam": "Ros\u00e9 Pine", "sw": ["#232136", "#9CCFD8", "#EB6F92", "#95B1AC"]}, {"k": "t-rosepine-main", "name": "Ros\u00e9 Pine Main", "fam": "Ros\u00e9 Pine", "sw": ["#191724", "#9CCFD8", "#EB6F92", "#95B1AC"]}, {"k": "t-nord-snow", "name": "Nord Snow Storm", "fam": "Nord", "sw": ["#ECEFF4", "#5E81AC", "#BF616A", "#A3BE8C"]}, {"k": "t-nord-frost", "name": "Nord Frost", "fam": "Nord", "sw": ["#3B4252", "#88C0D0", "#BF616A", "#A3BE8C"]}, {"k": "t-nord-polar", "name": "Nord Polar Night", "fam": "Nord", "sw": ["#2E3440", "#88C0D0", "#BF616A", "#A3BE8C"]}, {"k": "t-gruvbox-light", "name": "Gruvbox Light", "fam": "Gruvbox", "sw": ["#FBF1C7", "#076678", "#9D0006", "#79740E"]}, {"k": "t-gruvbox-soft", "name": "Gruvbox Soft dark", "fam": "Gruvbox", "sw": ["#32302F", "#83A598", "#FB4934", "#B8BB26"]}, {"k": "t-gruvbox-hard", "name": "Gruvbox Hard dark", "fam": "Gruvbox", "sw": ["#1D2021", "#83A598", "#FB4934", "#B8BB26"]}, {"k": "t-everforest-light", "name": "Everforest Light", "fam": "Everforest", "sw": ["#FDF6E3", "#3A94C5", "#F85552", "#8DA101"]}, {"k": "t-everforest-medium", "name": "Everforest Medium", "fam": "Everforest", "sw": ["#2D353B", "#7FBBB3", "#E67E80", "#A7C080"]}, {"k": "t-everforest-hard", "name": "Everforest Hard", "fam": "Everforest", "sw": ["#272E33", "#7FBBB3", "#E67E80", "#A7C080"]}, {"k": "t-kanagawa-lotus", "name": "Kanagawa Lotus", "fam": "Kanagawa", "sw": ["#F2ECBC", "#4D699B", "#C84053", "#6F894E"]}, {"k": "t-kanagawa-wave", "name": "Kanagawa Wave", "fam": "Kanagawa", "sw": ["#1F1F28", "#7E9CD8", "#E46876", "#98BB6C"]}, {"k": "t-kanagawa-dragon", "name": "Kanagawa Dragon", "fam": "Kanagawa", "sw": ["#181616", "#8BA4B0", "#C4746E", "#87A987"]}, {"k": "t-github-light", "name": "GitHub Light", "fam": "GitHub", "sw": ["#FFFFFF", "#0969DA", "#CF222E", "#1A7F37"]}, {"k": "t-github-dimmed", "name": "GitHub Dimmed", "fam": "GitHub", "sw": ["#22272E", "#539BF5", "#E5534B", "#57AB5A"]}, {"k": "t-github-dark", "name": "GitHub Dark", "fam": "GitHub", "sw": ["#0D1117", "#2F81F7", "#F85149", "#3FB950"]}, {"k": "t-ayu-light", "name": "Ayu Light", "fam": "Ayu", "sw": ["#F8F9FA", "#399EE6", "#E65050", "#86B300"]}, {"k": "t-ayu-mirage", "name": "Ayu Mirage", "fam": "Ayu", "sw": ["#1F2430", "#73D0FF", "#FF6666", "#D5FF80"]}, {"k": "t-ayu-dark", "name": "Ayu Dark", "fam": "Ayu", "sw": ["#0B0E14", "#59C2FF", "#D95757", "#AAD94C"]}];
 const ALLK = new Set([...SKINS.map(([k]) => k), ...THEMES.map((t) => t.k)]);
-function setSkin(k) { if (k) document.documentElement.dataset.skin = k; else delete document.documentElement.dataset.skin; document.querySelectorAll("#skins .skin, #tgrid .skin").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); try { localStorage.setItem("cbuild-skin", k); } catch (e) { /* ignore */ } if (typeof filmForSkin === "function" && !FILM) filmForSkin(k); if (typeof sizeCap === "function") sizeCap(); }
+function setSkin(k) { if (k) document.documentElement.dataset.skin = k; else delete document.documentElement.dataset.skin; document.querySelectorAll("#skins .skin, #tgrid .skin").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); try { localStorage.setItem("cbuild-skin", k); } catch (e) { /* ignore */ } if (typeof filmForSkin === "function" && !FILM) filmForSkin(k); sizeCap(); }
 SKINS.forEach(([k, name]) => { const b = document.createElement("button"); b.type = "button"; b.className = "skin"; b.dataset.k = k; b.textContent = name; b.addEventListener("click", () => setSkin(k)); $("skins").appendChild(b); });
 { const fams = new Map(); THEMES.forEach((t) => { if (!fams.has(t.fam)) fams.set(t.fam, []); fams.get(t.fam).push(t); });
   for (const [fam, ts] of fams) { const row = document.createElement("div"); row.className = "tfam"; row.innerHTML = `<span class="fn"></span>`; row.firstChild.textContent = fam;
@@ -1096,8 +1103,10 @@ function startPoint() {
   let saved = null; try { saved = JSON.parse(localStorage.getItem(PKEY) || "null"); } catch (e) { saved = null; }
   if (saved && typeof saved === "object") {
     if (saved.answered && typeof saved.answered === "object") for (const [k, v] of Object.entries(saved.answered)) {
-      const [c, s] = k.split(":").map(Number);
-      if (validStep(c, s) && CH[c].steps[s].ask && v && typeof v === "object" && Array.isArray(v.picked)) answered[k] = { tries: +v.tries || 0, done: !!v.done, picked: v.picked.filter((j) => Number.isInteger(j) && j >= 0 && j < CH[c].steps[s].ask.opts.length), ...(Number.isInteger(v.wrong) ? { wrong: v.wrong } : {}) };
+      const [c, s] = k.split(":").map(Number), A = validStep(c, s) && CH[c].steps[s].ask;
+      if (!A || k !== c + ":" + s || !v || typeof v !== "object" || !Array.isArray(v.picked)) continue;
+      const okOpt = (j) => Number.isInteger(j) && j >= 0 && j < A.opts.length;
+      answered[k] = { tries: Math.min(2, Math.max(0, Math.floor(+v.tries) || 0)), done: !!v.done, picked: v.picked.filter(okOpt), ...(okOpt(v.wrong) && v.wrong !== A.ans ? { wrong: v.wrong } : {}) };
     }
   }
   const m = /^#step-(\d+)-(\d+)$/.exec(location.hash);
@@ -1105,8 +1114,9 @@ function startPoint() {
   if (saved && validStep(saved.c, saved.s) && (saved.c || saved.s)) return { c: saved.c, s: saved.s, from: "saved" };
   return { c: 0, s: 0, from: "" };
 }
-function startOver() { stop(); hush(); for (const k in answered) delete answered[k]; LAB.wall = LAB.wextra = LAB.wconv = LAB.o2 = false; try { localStorage.removeItem(PKEY); } catch (e) { /* ignore */ } $("resume").hidden = true; go(0, 0, true); showBoard(); }
+function startOver() { stop(); hush(); for (const k in answered) delete answered[k]; LAB.wall = LAB.wextra = LAB.wconv = LAB.o2 = false; try { localStorage.removeItem(PKEY); } catch (e) { /* ignore */ } $("resume").hidden = true; go(0, 0, true); showBoard(); $("next").focus({ preventScroll: true }); }
 $("startover").addEventListener("click", startOver);
+addEventListener("hashchange", () => { const m = /^#step-(\d+)-(\d+)$/.exec(location.hash); if (m && validStep(+m[1] - 1, +m[2] - 1) && (+m[1] - 1 !== ch || +m[2] - 1 !== st)) { stop(); go(+m[1] - 1, +m[2] - 1, true); showBoard(); } });
 
 /* ---------- the caption keeps one height, so the page doesn't jump on every step ---------- */
 function sizeCap() {
@@ -1130,7 +1140,7 @@ if (!FILM) {
   const sp = startPoint();
   go(sp.c, sp.s, false);
   booted = true;
-  if (sp.from === "saved") { $("resumewhere").textContent = `${CH[sp.c].name}, step ${sp.s + 1}`; $("resume").hidden = false; }
+  if (sp.from === "saved") { $("resumewhere").textContent = `chapter ${sp.c + 1} (${CH[sp.c].name.replace(/^\d+\s*/, "")}), step ${sp.s + 1}`; $("resume").hidden = false; }
   if (sp.from) saveProgress();
   sizeCap(); edges();
   setTimeout(() => { settled = true; }, 50);
