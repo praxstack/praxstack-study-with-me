@@ -96,3 +96,16 @@ html.film .stage { gap: 14px }
 html.film .board { padding: 0; border: 1.5px solid var(--rule); border-radius: 6px; box-shadow: 0 3px 10px var(--shadow) }
 html.film .board svg rect { rx: 4px }
 @media (prefers-reduced-motion: reduce) { .drop, .ctrl .btn, .dot::before { transition: none } }
+
+/* coming back: where you picked up, and a way to start over */
+.resume { margin: 4px 0 0; font: 400 .95rem/1.5 var(--ui); color: var(--ink-2) }
+.linkbtn { font: inherit; color: var(--blue); background: none; border: 0; padding: 11px 2px; margin: -11px 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
+/* phones: the board is wider than the screen, so say it scrolls and fade the side that has more */
+.swipe { margin: 0; font: 400 .9rem/1.45 var(--ui); color: var(--ink-2) }
+.board.more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent) }
+.board.more-l { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 56px), transparent) }
+.board.more-l.more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent) }
+html.film .swipe, html.film .resume { display: none !important }
+:root[data-skin] :is(.resume, .swipe) { font-family: var(--font-hand); font-size: 1.05rem }
+@media (hover: none) { .keys { display: none } }
+#film-h:focus { outline: none }

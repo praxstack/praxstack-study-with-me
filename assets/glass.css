@@ -63,3 +63,8 @@
 @media (prefers-contrast: more) {
   .glass { background: var(--card) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 0 0 1.5px var(--ink) !important }
 }
+
+/* Browsers without color-mix (Safari before 16.2, older Firefox) get a solid control instead of an unreadable see-through one. */
+@supports not (background: color-mix(in srgb, red 50%, blue)) {
+  .glass { background: var(--card) }
+}

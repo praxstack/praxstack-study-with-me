@@ -3,7 +3,8 @@
   const root = document.documentElement;
   const btn = document.getElementById("theme");
   if (btn) {
-    const label = () => btn.setAttribute("aria-label", root.dataset.theme === "light" ? "Switch to dark" : "Switch to light");
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const label = () => { const light = root.dataset.theme === "light"; btn.setAttribute("aria-label", light ? "Switch to dark" : "Switch to light"); if (meta) meta.content = light ? "#e9ebf1" : "#07080d"; };
     label();
     btn.addEventListener("click", () => {
       const light = root.dataset.theme !== "light";
