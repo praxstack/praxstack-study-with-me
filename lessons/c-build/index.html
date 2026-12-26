@@ -296,7 +296,7 @@ section { display: flex; flex-direction: column; gap: 14px }
     <h1>Inside a C <em>Build</em></h1>
     <p class="lede">Two tiny files, <code>main.c</code> and <code>square.c</code>, followed through five machines until the screen says 25. Every byte, address and message on the board came from a real gcc 13.3 run on Linux x86-64.</p>
     <p class="note">Step through with Next, or press Play. With sound on, a voice reads each step. When a red box asks you to predict, pick an answer before you move on. Click a machine on the board to jump to it.<span class="keys"> Keys: arrows step, Space plays or pauses.</span></p>
-    <p class="resume" id="resume" role="status" hidden>Picked up where you left off: <span id="resumewhere"></span>. <button type="button" class="linkbtn" id="startover">Start from the top</button></p>
+    <p class="resume" id="resume" role="status" hidden><span id="resumelead">Picked up where you left off: <span id="resumewhere"></span>.</span> <button type="button" class="linkbtn" id="startover">Start from the top</button></p>
   </header>
 
   <section class="stage" aria-label="Stage board">
@@ -1109,9 +1109,11 @@ function startPoint() {
       answered[k] = { tries: Math.min(2, Math.max(0, Math.floor(+v.tries) || 0)), done: !!v.done, picked: v.picked.filter(okOpt), ...(okOpt(v.wrong) && v.wrong !== A.ans ? { wrong: v.wrong } : {}) };
     }
   }
+  const placed = saved && validStep(saved.c, saved.s) && (saved.c || saved.s), had = placed || Object.keys(answered).length > 0;
   const m = /^#step-(\d+)-(\d+)$/.exec(location.hash);
-  if (m && validStep(+m[1] - 1, +m[2] - 1)) return { c: +m[1] - 1, s: +m[2] - 1, from: "link" };
-  if (saved && validStep(saved.c, saved.s) && (saved.c || saved.s)) return { c: saved.c, s: saved.s, from: "saved" };
+  // A refresh keeps the #step link, so it counts as coming back when it matches the saved place.
+  if (m && validStep(+m[1] - 1, +m[2] - 1)) return { c: +m[1] - 1, s: +m[2] - 1, from: placed && saved.c === +m[1] - 1 && saved.s === +m[2] - 1 ? "saved" : had ? "link-had" : "link" };
+  if (placed) return { c: saved.c, s: saved.s, from: "saved" };
   return { c: 0, s: 0, from: "" };
 }
 function startOver() { stop(); hush(); for (const k in answered) delete answered[k]; LAB.wall = LAB.wextra = LAB.wconv = LAB.o2 = false; try { localStorage.removeItem(PKEY); } catch (e) { /* ignore */ } $("resume").hidden = true; go(0, 0, true); showBoard(); $("next").focus({ preventScroll: true }); }
@@ -1141,6 +1143,7 @@ if (!FILM) {
   go(sp.c, sp.s, false);
   booted = true;
   if (sp.from === "saved") { $("resumewhere").textContent = `chapter ${sp.c + 1} (${CH[sp.c].name.replace(/^\d+\s*/, "")}), step ${sp.s + 1}`; $("resume").hidden = false; }
+  else if (sp.from === "link-had") { $("resumelead").textContent = "Your earlier answers are still saved."; $("resume").hidden = false; }
   if (sp.from) saveProgress();
   sizeCap(); edges();
   setTimeout(() => { settled = true; }, 50);
