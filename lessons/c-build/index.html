@@ -1106,7 +1106,7 @@ function startPoint() {
       const [c, s] = k.split(":").map(Number), A = validStep(c, s) && CH[c].steps[s].ask;
       if (!A || k !== c + ":" + s || !v || typeof v !== "object" || !Array.isArray(v.picked)) continue;
       const okOpt = (j) => Number.isInteger(j) && j >= 0 && j < A.opts.length;
-      answered[k] = { tries: Math.min(2, Math.max(0, Math.floor(+v.tries) || 0)), done: !!v.done, picked: v.picked.filter(okOpt), ...(okOpt(v.wrong) && v.wrong !== A.ans ? { wrong: v.wrong } : {}) };
+      answered[k] = { tries: Math.min(2, Math.max(0, Math.floor(typeof v.tries === "number" ? v.tries : NaN) || 0)), done: !!v.done, picked: v.picked.filter(okOpt), ...(okOpt(v.wrong) && v.wrong !== A.ans ? { wrong: v.wrong } : {}) };
     }
   }
   const placed = saved && validStep(saved.c, saved.s) && (saved.c || saved.s), had = placed || Object.keys(answered).length > 0;

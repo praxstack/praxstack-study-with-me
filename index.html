@@ -113,7 +113,14 @@ footer { margin-top: 88px; padding-top: 22px; border-top: 1px solid var(--rule-s
 </main>
 <script>
 // Coming back: the lesson saves your place, so the button says so.
-try { const p = JSON.parse(localStorage.getItem("cbuild-progress") || "null"); if (p && (p.c || p.s)) document.getElementById("cta-t").textContent = "Continue lesson 1"; } catch (e) { /* storage blocked */ }
+// pageshow also runs when Back restores this page from the cache, after the lesson changed the saved place.
+function setCta() {
+  let label = "Start lesson 1";
+  try { const p = JSON.parse(localStorage.getItem("cbuild-progress") || "null"); if (p && (p.c || p.s)) label = "Continue lesson 1"; } catch (e) { /* storage blocked: default label */ }
+  document.getElementById("cta-t").textContent = label;
+}
+setCta();
+addEventListener("pageshow", setCta);
 </script>
 <script src="/assets/glass.js"></script>
 </body>
