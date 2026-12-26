@@ -8,6 +8,19 @@
 <title>Inside a C Build</title>
 <script>try { if (localStorage.getItem("site-theme") === "light") document.documentElement.dataset.theme = "light"; const k = localStorage.getItem("cbuild-skin"); if (k) document.documentElement.dataset.skin = k; } catch (e) { /* storage blocked: default look */ }</script>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#07080d">
+<link rel="canonical" href="https://prax-lannister-study-with-me.vercel.app/lessons/c-build/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Study with Prax">
+<meta property="og:title" content="Inside a C Build">
+<meta property="og:description" content="Two tiny C files followed through cpp, cc1, as, ld and ld.so, with a voiced step-through board, a GCC flag lab and narrated films.">
+<meta property="og:url" content="https://prax-lannister-study-with-me.vercel.app/lessons/c-build/">
+<meta property="og:image" content="https://prax-lannister-study-with-me.vercel.app/lessons/c-build/cover.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Courier+Prime&family=Instrument+Serif:ital@1&family=Kalam:wght@400;700&family=Vollkorn:ital,wght@0,400;0,600;0,800;1,400&display=swap">
@@ -281,10 +294,13 @@ section { display: flex; flex-direction: column; gap: 14px }
   <header style="display:flex;flex-direction:column;gap:10px">
     <h1>Inside a C <em>Build</em></h1>
     <p class="lede">Two tiny files, <code>main.c</code> and <code>square.c</code>, followed through five machines until the screen says 25. Every byte, address and message on the board came from a real gcc 13.3 run on Linux x86-64.</p>
-    <p class="note">Step through with Next, or press Play. With sound on, a voice reads each step. When a red box asks you to predict, pick an answer before you move on. Click a machine on the board to jump to it.</p>
+    <p class="note">Step through with Next, or press Play. With sound on, a voice reads each step. When a red box asks you to predict, pick an answer before you move on. Click a machine on the board to jump to it. Keys: arrows step, Space plays or pauses.</p>
+    <p class="resume" id="resume" role="status" hidden>Picked up where you left off: <span id="resumewhere"></span>. <button type="button" class="linkbtn" id="startover">Start from the top</button></p>
   </header>
 
   <section class="stage" aria-label="Stage board">
+    <noscript><p class="note">The step-through board needs JavaScript. The films further down still play without it.</p></noscript>
+    <p class="swipe" id="swipe" hidden>The board is wider than your screen. Swipe it sideways, or turn your phone.</p>
     <div class="board" id="panel" role="tabpanel"><svg id="fig" viewBox="0 0 1000 600" role="img" aria-labelledby="figlabel"><title id="figlabel">Stage board</title><g id="layer"></g></svg></div>
     <div class="capbar">
       <p class="cap" id="cap" aria-live="polite"></p>
@@ -920,7 +936,7 @@ let ch = 0, st = 0, playing = false, timer = 0, capTimer = 0;
 const answered = {};
 CH.forEach((c, j) => { const b = document.createElement("button"); b.className = "tab"; b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "panel"); b.id = "tab" + j; b.textContent = c.name; b.addEventListener("click", () => { stop(); go(j, 0, true); showBoard(); }); tabs.appendChild(b); });
 // The chapter switcher floats, so a click far down the page brings the board back into view.
-function showBoard() { const r = $("panel").getBoundingClientRect(); if (r.bottom < 160 || r.top > innerHeight - 160) { addEventListener("scrollend", clearDock, { once: true }); $("panel").scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); } }
+function showBoard() { const r = $("panel").getBoundingClientRect(); if (r.bottom < 160 || r.top > innerHeight - 160) { if ("onscrollend" in window) addEventListener("scrollend", clearDock, { once: true }); else setTimeout(clearDock, reduce ? 0 : 600); /* Safari: no scrollend */ $("panel").scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); } }
 function moveDrop() { const t = tabs.children[ch], d = $("drop"), k = $("track"); if (!t) return; d.style.width = t.offsetWidth + "px"; d.style.transform = `translateX(${t.offsetLeft}px)`; const l = t.offsetLeft - (k.clientWidth - t.offsetWidth) / 2; k.scrollTo({ left: l, behavior: reduce ? "auto" : "smooth" }); }
 addEventListener("resize", moveDrop);
 // The player floats too: after a step change, scroll just enough that it doesn't sit on the caption or the question.
@@ -946,9 +962,10 @@ function go(c, s, animate) {
   $("where").textContent = `${st + 1} of ${C.steps.length}`;
   $("prev").disabled = ch === 0 && st === 0;
   const last = ch === CH.length - 1 && st === C.steps.length - 1;
-  $("next").textContent = st === C.steps.length - 1 && !last ? "Next stop" : "Next";
-  $("next").disabled = last;
-  if (fe && fe.disabled) (fe.id === "prev" ? $("next") : $("prev")).focus();
+  $("next").textContent = last ? "To the film" : st === C.steps.length - 1 ? "Next stop" : "Next";
+  $("next").classList.toggle("tofilm", last);
+  if (fe && fe.disabled) $("next").focus();
+  saveProgress();
   showAsk(S); showLab(S);
   speak(phase().clip, afterClip);
 }
@@ -965,7 +982,7 @@ function showAsk(S) {
       let part;
       if (j === S.ask.ans) { b.classList.add("right"); state.done = true; askfb.hidden = false; askfb.className = "fb why"; askfb.textContent = S.ask.why; part = "why"; }
       else { b.classList.add("wrong"); state.wrong = j; askfb.hidden = false; if (state.tries >= 2) { state.done = true; askopts.children[S.ask.ans].classList.add("right"); askfb.className = "fb why"; askfb.textContent = S.ask.why; part = "why"; } else { askfb.className = "fb hint"; askfb.textContent = "Not quite. " + S.ask.hint; part = "hint"; } }
-      answered[id] = state; clearDock();
+      answered[id] = state; saveProgress(); clearDock();
       const next = (failed) => { if (state.done && playing) { clearTimeout(timer); timer = setTimeout(advance, failed ? 2600 + askfb.textContent.length * 48 : 1200); } };
       if (!speak(clipName(ch, st, part), next)) { if (state.done && playing) { clearTimeout(timer); timer = setTimeout(advance, 2600 + askfb.textContent.length * 48); } }
     });
@@ -1009,11 +1026,13 @@ function afterClip(failed) { if (!playing) return; const S = CH[ch].steps[st]; i
 function stop() { playing = false; clearTimeout(timer); setPlay(false); }
 function setPlay(on) { const b = $("play"); b.classList.toggle("on", on); b.setAttribute("aria-label", on ? "Pause" : "Play"); }
 $("play").addEventListener("click", () => { if (playing) { stop(); hush(); } else { armed = true; playing = true; setPlay(true); if (!speak(phase().clip, afterClip)) schedule(); } });
-$("next").addEventListener("click", () => { stop(); advance(); });
+$("next").addEventListener("click", () => { stop(); if (ch === CH.length - 1 && st === CH[ch].steps.length - 1) { hush(); $("film-h").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); return; } advance(); });
 $("prev").addEventListener("click", () => { stop(); if (st > 0) go(ch, st - 1, false); else if (ch > 0) go(ch - 1, CH[ch - 1].steps.length - 1, false); });
 document.addEventListener("keydown", (e) => { armed = true; if (e.altKey || e.ctrlKey || e.metaKey) return; if (e.target.closest && e.target.closest("video, input, select, textarea")) return;
   if (e.target.closest && e.target.closest("#tabs")) { const ts = [...tabs.children], i = ts.indexOf(e.target), n = ts.length; const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key]; if (to !== undefined && i >= 0) { e.preventDefault(); ts.forEach((b, j) => { b.tabIndex = j === to ? 0 : -1; }); ts[to].focus(); } return; }
-  if (e.target.closest && e.target.closest("button") && (e.key === " " || e.key === "Enter")) return; if (e.key === "ArrowRight") { stop(); advance(); } else if (e.key === "ArrowLeft") $("prev").click(); });
+  if (e.target.closest && e.target.closest("button, a, summary") && (e.key === " " || e.key === "Enter")) return;
+  if (e.key === "ArrowRight") { stop(); advance(); } else if (e.key === "ArrowLeft") $("prev").click();
+  else if (e.key === " " || e.key === "k" || e.key === "K") { e.preventDefault(); $("play").click(); } });
 document.addEventListener("pointerdown", () => { armed = true; }, true);
 
 /* sound toggle */
@@ -1025,7 +1044,7 @@ $("snd").addEventListener("click", () => { setSound(!soundOn); if (soundOn) { ar
 const SKINS = [["", "Glass"], ["paper", "Notebook"], ["chalk", "Chalkboard"], ["blueprint", "Blueprint"], ["tokyo", "Tokyo Night"], ["terminal", "Terminal"]];
 const THEMES = [{"k": "t-pastel-cream", "name": "Pastel Cream", "fam": "Pastel", "sw": ["#FFF7F0", "#5B6CC9", "#D2557A", "#3E9E7E"]}, {"k": "t-pastel-lavender", "name": "Pastel Lavender mist", "fam": "Pastel", "sw": ["#E9E4F5", "#5560B8", "#C2457A", "#2F8A6B"]}, {"k": "t-pastel-night", "name": "Pastel night", "fam": "Pastel", "sw": ["#2B2738", "#A9B8FF", "#F6A6C1", "#9FE2C4"]}, {"k": "t-tokyonight-day", "name": "Tokyo Night Day", "fam": "Tokyo Night", "sw": ["#E1E2E7", "#2E7DE9", "#F52A65", "#587539"]}, {"k": "t-tokyonight-storm", "name": "Tokyo Night Storm", "fam": "Tokyo Night", "sw": ["#24283B", "#7AA2F7", "#F7768E", "#9ECE6A"]}, {"k": "t-tokyonight-night", "name": "Tokyo Night Night", "fam": "Tokyo Night", "sw": ["#1A1B26", "#7AA2F7", "#F7768E", "#9ECE6A"]}, {"k": "t-catppuccin-latte", "name": "Catppuccin Latte", "fam": "Catppuccin", "sw": ["#EFF1F5", "#1E66F5", "#D20F39", "#40A02B"]}, {"k": "t-catppuccin-macchiato", "name": "Catppuccin Macchiato", "fam": "Catppuccin", "sw": ["#24273A", "#8AADF4", "#ED8796", "#A6DA95"]}, {"k": "t-catppuccin-mocha", "name": "Catppuccin Mocha", "fam": "Catppuccin", "sw": ["#1E1E2E", "#89B4FA", "#F38BA8", "#A6E3A1"]}, {"k": "t-rosepine-dawn", "name": "Ros\u00e9 Pine Dawn", "fam": "Ros\u00e9 Pine", "sw": ["#FAF4ED", "#286983", "#B4637A", "#6D8F89"]}, {"k": "t-rosepine-moon", "name": "Ros\u00e9 Pine Moon", "fam": "Ros\u00e9 Pine", "sw": ["#232136", "#9CCFD8", "#EB6F92", "#95B1AC"]}, {"k": "t-rosepine-main", "name": "Ros\u00e9 Pine Main", "fam": "Ros\u00e9 Pine", "sw": ["#191724", "#9CCFD8", "#EB6F92", "#95B1AC"]}, {"k": "t-nord-snow", "name": "Nord Snow Storm", "fam": "Nord", "sw": ["#ECEFF4", "#5E81AC", "#BF616A", "#A3BE8C"]}, {"k": "t-nord-frost", "name": "Nord Frost", "fam": "Nord", "sw": ["#3B4252", "#88C0D0", "#BF616A", "#A3BE8C"]}, {"k": "t-nord-polar", "name": "Nord Polar Night", "fam": "Nord", "sw": ["#2E3440", "#88C0D0", "#BF616A", "#A3BE8C"]}, {"k": "t-gruvbox-light", "name": "Gruvbox Light", "fam": "Gruvbox", "sw": ["#FBF1C7", "#076678", "#9D0006", "#79740E"]}, {"k": "t-gruvbox-soft", "name": "Gruvbox Soft dark", "fam": "Gruvbox", "sw": ["#32302F", "#83A598", "#FB4934", "#B8BB26"]}, {"k": "t-gruvbox-hard", "name": "Gruvbox Hard dark", "fam": "Gruvbox", "sw": ["#1D2021", "#83A598", "#FB4934", "#B8BB26"]}, {"k": "t-everforest-light", "name": "Everforest Light", "fam": "Everforest", "sw": ["#FDF6E3", "#3A94C5", "#F85552", "#8DA101"]}, {"k": "t-everforest-medium", "name": "Everforest Medium", "fam": "Everforest", "sw": ["#2D353B", "#7FBBB3", "#E67E80", "#A7C080"]}, {"k": "t-everforest-hard", "name": "Everforest Hard", "fam": "Everforest", "sw": ["#272E33", "#7FBBB3", "#E67E80", "#A7C080"]}, {"k": "t-kanagawa-lotus", "name": "Kanagawa Lotus", "fam": "Kanagawa", "sw": ["#F2ECBC", "#4D699B", "#C84053", "#6F894E"]}, {"k": "t-kanagawa-wave", "name": "Kanagawa Wave", "fam": "Kanagawa", "sw": ["#1F1F28", "#7E9CD8", "#E46876", "#98BB6C"]}, {"k": "t-kanagawa-dragon", "name": "Kanagawa Dragon", "fam": "Kanagawa", "sw": ["#181616", "#8BA4B0", "#C4746E", "#87A987"]}, {"k": "t-github-light", "name": "GitHub Light", "fam": "GitHub", "sw": ["#FFFFFF", "#0969DA", "#CF222E", "#1A7F37"]}, {"k": "t-github-dimmed", "name": "GitHub Dimmed", "fam": "GitHub", "sw": ["#22272E", "#539BF5", "#E5534B", "#57AB5A"]}, {"k": "t-github-dark", "name": "GitHub Dark", "fam": "GitHub", "sw": ["#0D1117", "#2F81F7", "#F85149", "#3FB950"]}, {"k": "t-ayu-light", "name": "Ayu Light", "fam": "Ayu", "sw": ["#F8F9FA", "#399EE6", "#E65050", "#86B300"]}, {"k": "t-ayu-mirage", "name": "Ayu Mirage", "fam": "Ayu", "sw": ["#1F2430", "#73D0FF", "#FF6666", "#D5FF80"]}, {"k": "t-ayu-dark", "name": "Ayu Dark", "fam": "Ayu", "sw": ["#0B0E14", "#59C2FF", "#D95757", "#AAD94C"]}];
 const ALLK = new Set([...SKINS.map(([k]) => k), ...THEMES.map((t) => t.k)]);
-function setSkin(k) { if (k) document.documentElement.dataset.skin = k; else delete document.documentElement.dataset.skin; document.querySelectorAll("#skins .skin, #tgrid .skin").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); try { localStorage.setItem("cbuild-skin", k); } catch (e) { /* ignore */ } if (typeof filmForSkin === "function" && !FILM) filmForSkin(k); }
+function setSkin(k) { if (k) document.documentElement.dataset.skin = k; else delete document.documentElement.dataset.skin; document.querySelectorAll("#skins .skin, #tgrid .skin").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); try { localStorage.setItem("cbuild-skin", k); } catch (e) { /* ignore */ } if (typeof filmForSkin === "function" && !FILM) filmForSkin(k); if (typeof sizeCap === "function") sizeCap(); }
 SKINS.forEach(([k, name]) => { const b = document.createElement("button"); b.type = "button"; b.className = "skin"; b.dataset.k = k; b.textContent = name; b.addEventListener("click", () => setSkin(k)); $("skins").appendChild(b); });
 { const fams = new Map(); THEMES.forEach((t) => { if (!fams.has(t.fam)) fams.set(t.fam, []); fams.get(t.fam).push(t); });
   for (const [fam, ts] of fams) { const row = document.createElement("div"); row.className = "tfam"; row.innerHTML = `<span class="fn"></span>`; row.firstChild.textContent = fam;
@@ -1063,11 +1082,59 @@ const hit = (p) => p && hot.find((h) => p.x >= h.x && p.x <= h.x + h.w && p.y >=
 fig.addEventListener("click", (e) => { const h = hit(boardPoint(e)); if (h) h.act(); });
 fig.addEventListener("pointermove", (e) => { fig.classList.toggle("hot", !!hit(boardPoint(e))); });
 
-window.__cbuild = { CH, go, render, LAB, setSkin };
+/* ---------- progress: a link to a step (#step-3-2), and a saved place for coming back ---------- */
+const PKEY = "cbuild-progress";
+let booted = false;
+function saveProgress() {
+  if (!booted || FILM) return;
+  try { localStorage.setItem(PKEY, JSON.stringify({ c: ch, s: st, answered, at: Date.now() })); } catch (e) { /* storage blocked */ }
+  const h = `#step-${ch + 1}-${st + 1}`;
+  if (location.hash !== h && (!location.hash || /^#step-/.test(location.hash))) { try { history.replaceState(null, "", h); } catch (e) { /* file:// or sandboxed */ } }
+}
+const validStep = (c, s) => Number.isInteger(c) && Number.isInteger(s) && c >= 0 && c < CH.length && s >= 0 && s < CH[c].steps.length;
+function startPoint() {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(PKEY) || "null"); } catch (e) { saved = null; }
+  if (saved && typeof saved === "object") {
+    if (saved.answered && typeof saved.answered === "object") for (const [k, v] of Object.entries(saved.answered)) {
+      const [c, s] = k.split(":").map(Number);
+      if (validStep(c, s) && CH[c].steps[s].ask && v && typeof v === "object" && Array.isArray(v.picked)) answered[k] = { tries: +v.tries || 0, done: !!v.done, picked: v.picked.filter((j) => Number.isInteger(j) && j >= 0 && j < CH[c].steps[s].ask.opts.length), ...(Number.isInteger(v.wrong) ? { wrong: v.wrong } : {}) };
+    }
+  }
+  const m = /^#step-(\d+)-(\d+)$/.exec(location.hash);
+  if (m && validStep(+m[1] - 1, +m[2] - 1)) return { c: +m[1] - 1, s: +m[2] - 1, from: "link" };
+  if (saved && validStep(saved.c, saved.s) && (saved.c || saved.s)) return { c: saved.c, s: saved.s, from: "saved" };
+  return { c: 0, s: 0, from: "" };
+}
+function startOver() { stop(); hush(); for (const k in answered) delete answered[k]; LAB.wall = LAB.wextra = LAB.wconv = LAB.o2 = false; try { localStorage.removeItem(PKEY); } catch (e) { /* ignore */ } $("resume").hidden = true; go(0, 0, true); showBoard(); }
+$("startover").addEventListener("click", startOver);
+
+/* ---------- the caption keeps one height, so the page doesn't jump on every step ---------- */
+function sizeCap() {
+  if (FILM || !cap.offsetWidth) return;
+  const m = cap.cloneNode(false); m.removeAttribute("id"); m.removeAttribute("aria-live"); m.setAttribute("aria-hidden", "true");
+  m.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;min-height:0;transition:none;width:${cap.offsetWidth}px`;
+  cap.parentNode.appendChild(m);
+  let hi = 0;
+  CH.forEach((C) => C.steps.forEach((S) => { m.textContent = (S.lab ? "6 of 6 caught. " : "") + S.cap; hi = Math.max(hi, m.offsetHeight); }));
+  m.remove(); cap.style.minHeight = hi + "px";
+}
+let capRz = 0; addEventListener("resize", () => { clearTimeout(capRz); capRz = setTimeout(() => { sizeCap(); edges(); }, 150); });
+
+/* ---------- phones: the board scrolls sideways, so say so and fade the edge that has more ---------- */
+const panelEl = $("panel"); let swiped = false;
+function edges() { const w = panelEl.scrollWidth - panelEl.clientWidth; panelEl.classList.toggle("more-r", w > 2 && panelEl.scrollLeft < w - 2); panelEl.classList.toggle("more-l", w > 2 && panelEl.scrollLeft > 2); $("swipe").hidden = w <= 2 || swiped; }
+panelEl.addEventListener("scroll", () => { if (panelEl.scrollLeft > 8) swiped = true; edges(); }, { passive: true });
+
+window.__cbuild = { CH, go, render, LAB, setSkin, answered };
 if (!FILM) {
-  go(0, 0, false);
+  const sp = startPoint();
+  go(sp.c, sp.s, false);
+  booted = true;
+  if (sp.from === "saved") { $("resumewhere").textContent = `${CH[sp.c].name}, step ${sp.s + 1}`; $("resume").hidden = false; }
+  if (sp.from) saveProgress();
+  sizeCap(); edges();
   setTimeout(() => { settled = true; }, 50);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { render(scene(ch, st), false); moveDrop(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { render(scene(ch, st), false); moveDrop(); sizeCap(); edges(); });
 }
 })();
 </script>

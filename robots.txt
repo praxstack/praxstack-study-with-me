@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://prax-lannister-study-with-me.vercel.app/sitemap.xml
