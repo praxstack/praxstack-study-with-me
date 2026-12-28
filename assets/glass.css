@@ -17,7 +17,7 @@
   --ink: #0d0f16; --ink-2: #454a59; --rule: #c3c8d4; --rule-soft: #dfe2ea; --graphite: #565c6c;
   --red: #b8321a; --red-soft: #fbe6e0; --blue: #1a5cb0; --blue-soft: #e0ebf9; --green: #11693f; --green-soft: #dcf2e6;
   --highlight: rgb(26 92 176 / .16); --hl-blend: multiply; --on-blue: #ffffff; --shadow: rgb(20 26 44 / .16);
-  --glow: .3; color-scheme: light;
+  --glow: .3; color-scheme: light only;
 }
 /* The one accent, and the text that sits on it. */
 :root { --acc: #ff6a4a; --on-acc: #1c0a05; --edge: rgb(255 255 255 / .5); --ui: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace }
